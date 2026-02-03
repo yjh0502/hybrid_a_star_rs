@@ -72,12 +72,14 @@ pub struct PlannerConfig {
     pub wheel_base: f64,
     pub steering_penalty: f64,
     pub reversing_penalty: f64,
+    pub gear_switch_penalty: f64,
     pub steering_change_penalty: f64,
     pub shot_distance: f64,
     pub grid_size_phi: i32,
     pub vehicle_length: f64,
     pub vehicle_width: f64,
     pub vehicle_rear_axle_dist: f64,
+    pub max_iterations: usize,
 }
 
 impl Default for PlannerConfig {
@@ -90,12 +92,14 @@ impl Default for PlannerConfig {
             wheel_base: 1.0,
             steering_penalty: 1.05,
             reversing_penalty: 2.0,
+            gear_switch_penalty: 3.0,
             steering_change_penalty: 1.5,
             shot_distance: 5.0,
             grid_size_phi: 72,
             vehicle_length: 4.7,
             vehicle_width: 2.0,
             vehicle_rear_axle_dist: 1.3,
+            max_iterations: 200_000,
         }
     }
 }
@@ -302,7 +306,7 @@ impl HybridAStar {
             }
 
             iterations += 1;
-            if iterations > 50_000 {
+            if iterations > self.config.max_iterations {
                 return false;
             }
         }
@@ -477,7 +481,7 @@ impl HybridAStar {
     fn compute_g(&self, current_index: usize, neighbor: &NeighborCandidate) -> f64 {
         let current = &self.nodes[current_index];
         let steering_changed = neighbor.steering_grade != current.steering_grade;
-        match neighbor.direction {
+        let mut g = match neighbor.direction {
             Direction::Forward => {
                 if steering_changed {
                     if neighbor.steering_grade == 0 {
@@ -512,7 +516,13 @@ impl HybridAStar {
                 }
             }
             Direction::None => self.config.segment_length,
+        };
+
+        if current.direction != Direction::None && neighbor.direction != current.direction {
+            g *= self.config.gear_switch_penalty;
         }
+
+        g
     }
 
     fn state_to_index(&self, state: Vec3) -> GridIndex3 {
