@@ -8,3 +8,6 @@
 - [x] Step 6: Integrate planner with real map loading and demo start/goal; add an integration test that finds a path.
 - [x] Step 7: Implement SVG emitter for obstacles, search tree, path, and vehicle footprints; add output tests.
 - [x] Step 8: Build CLI wiring (args, file outputs) and a smoke test for end-to-end planning + SVG output.
+- [x] Step 9: Add batch runner script + HTML index for all map YAMLs.
+- [x] Step 10: Add SVG debug overlay (planning time, path stats, poses).
+- [x] Step 11: Diagnose zigzag rendering and fix via gear-switch penalty + forward/reverse path segmentation.
