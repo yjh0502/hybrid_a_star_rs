@@ -121,7 +121,6 @@ pub struct HybridAStar {
     map_y_lower: f64,
     map_y_upper: f64,
 
-    steering_radian: f64,
     steering_radian_step_size: f64,
     move_step_size: f64,
     tie_breaker: f64,
@@ -177,7 +176,6 @@ impl HybridAStar {
             map_x_upper,
             map_y_lower,
             map_y_upper,
-            steering_radian,
             steering_radian_step_size,
             move_step_size,
             tie_breaker: 1.0 + 1e-3,
