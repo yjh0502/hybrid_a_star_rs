@@ -38,7 +38,7 @@ fi
 for map in "$MAP_DIR"/*.yaml; do
   name="$(basename "$map" .yaml)"
   svg="$OUT_DIR/$name.svg"
-  if cargo run --quiet -- --map "$map" --auto --svg "$svg"; then
+  if cargo run --quiet -- --map "$map" --auto --allow-nondrivable --svg "$svg"; then
     {
       echo "    <div class=\"card\">"
       echo "      <h2>${name}</h2>"

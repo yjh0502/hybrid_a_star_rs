@@ -17,6 +17,7 @@ fn main() {
     let mut state_grid_resolution = 1.0;
     let mut scale = 10.0;
     let mut vehicle_interval = 8usize;
+    let mut allow_nondrivable = false;
     let mut auto_mode = false;
     let mut auto_tries = 40usize;
     let mut auto_margin = 3usize;
@@ -54,6 +55,9 @@ fn main() {
             "--auto-clearance" => {
                 let value = args.next().unwrap_or_default();
                 auto_clearance = parse_usize(&value, "auto-clearance");
+            }
+            "--allow-nondrivable" => {
+                allow_nondrivable = true;
             }
             "--svg" => {
                 if let Some(value) = args.next() {
@@ -179,7 +183,9 @@ fn main() {
         for violation in drivability.violations.iter().take(5) {
             eprintln!("  segment {}: {:?} (value {:.3})", violation.index, violation.kind, violation.value);
         }
-        std::process::exit(3);
+        if !allow_nondrivable {
+            std::process::exit(3);
+        }
     }
 }
 
@@ -226,6 +232,7 @@ Options:\n\
   --auto-tries N          Auto-pick attempts (default: 40)\n\
   --auto-margin N         Border margin in cells (default: 3)\n\
   --auto-clearance N      Obstacle clearance in cells (default: 1)\n\
+  --allow-nondrivable     Do not exit non-zero on drivability failures\n\
   --svg PATH              Output SVG path (default: output.svg)\n\
   --state-grid VALUE      State grid resolution (default: 1.0)\n\
   --scale VALUE           SVG scale (default: 10.0)\n\
