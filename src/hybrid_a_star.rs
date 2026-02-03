@@ -294,6 +294,8 @@ impl HybridAStar {
                                 self.nodes[existing_index].parent = Some(current_index);
                                 self.nodes[existing_index].direction = neighbor.direction;
                                 self.nodes[existing_index].steering_grade = neighbor.steering_grade;
+                                self.nodes[existing_index].state = neighbor.state;
+                                self.nodes[existing_index].grid_index = neighbor.grid_index;
                                 self.nodes[existing_index].intermediate_states = neighbor.intermediate_states;
                                 self.open_set.push(OpenEntry {
                                     f_cost: self.nodes[existing_index].f_cost,
