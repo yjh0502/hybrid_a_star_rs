@@ -8,11 +8,16 @@ pub struct SvgOptions {
     pub obstacle_color: String,
     pub background_color: String,
     pub path_color: String,
+    pub path_reverse_color: String,
     pub tree_color: String,
     pub vehicle_color: String,
     pub vehicle_interval: usize,
     pub tree_stroke_width: f64,
     pub path_stroke_width: f64,
+    pub debug_lines: Vec<String>,
+    pub debug_font_size: f64,
+    pub debug_color: String,
+    pub debug_padding: f64,
 }
 
 impl Default for SvgOptions {
@@ -22,11 +27,16 @@ impl Default for SvgOptions {
             obstacle_color: "#1b1b1b".to_string(),
             background_color: "#f5f2ea".to_string(),
             path_color: "#d1495b".to_string(),
+            path_reverse_color: "#f4a261".to_string(),
             tree_color: "#6b7c93".to_string(),
             vehicle_color: "#00798c".to_string(),
             vehicle_interval: 8,
             tree_stroke_width: 0.05,
             path_stroke_width: 0.2,
+            debug_lines: Vec::new(),
+            debug_font_size: 0.6,
+            debug_color: "#2b2b2b".to_string(),
+            debug_padding: 0.6,
         }
     }
 }
@@ -55,6 +65,25 @@ pub fn render_svg(
         "  <rect width=\"100%\" height=\"100%\" fill=\"{}\"/>\n",
         options.background_color
     ));
+
+    if !options.debug_lines.is_empty() {
+        let mut y = options.debug_padding + options.debug_font_size;
+        svg.push_str(&format!(
+            "  <g id=\"debug\" fill=\"{}\" font-family=\"sans-serif\" font-size=\"{}\">\n",
+            options.debug_color,
+            fmt_f(options.debug_font_size)
+        ));
+        for line in &options.debug_lines {
+            svg.push_str(&format!(
+                "    <text x=\"{}\" y=\"{}\">{}</text>\n",
+                fmt_f(options.debug_padding),
+                fmt_f(y),
+                escape_xml(line)
+            ));
+            y += options.debug_font_size * 1.4;
+        }
+        svg.push_str("  </g>\n");
+    }
     svg.push_str(&format!(
         "  <g transform=\"translate(0,{}) scale(1,-1)\">\n",
         fmt_f(map_height)
@@ -100,16 +129,27 @@ pub fn render_svg(
     }
 
     if !path.is_empty() {
-        let mut points = String::new();
-        for pose in path {
-            points.push_str(&format!("{},{} ", fmt_f(pose.x), fmt_f(pose.y)));
+        let segments = segment_path_by_direction(path);
+        for (segment, forward) in segments {
+            if segment.len() < 2 {
+                continue;
+            }
+            let mut points = String::new();
+            for pose in &segment {
+                points.push_str(&format!("{},{} ", fmt_f(pose.x), fmt_f(pose.y)));
+            }
+            let color = if forward {
+                &options.path_color
+            } else {
+                &options.path_reverse_color
+            };
+            svg.push_str(&format!(
+                "    <polyline points=\"{}\" stroke=\"{}\" stroke-width=\"{}\" fill=\"none\"/>\n",
+                points.trim_end(),
+                color,
+                fmt_f(options.path_stroke_width)
+            ));
         }
-        svg.push_str(&format!(
-            "    <polyline points=\"{}\" stroke=\"{}\" stroke-width=\"{}\" fill=\"none\"/>\n",
-            points.trim_end(),
-            options.path_color,
-            fmt_f(options.path_stroke_width)
-        ));
 
         let start = path.first().unwrap();
         let goal = path.last().unwrap();
@@ -151,6 +191,52 @@ pub fn render_svg(
 
 fn fmt_f(value: f64) -> String {
     format!("{:.3}", value)
+}
+
+fn segment_path_by_direction(path: &[Vec3]) -> Vec<(Vec<Vec3>, bool)> {
+    if path.len() < 2 {
+        return Vec::new();
+    }
+
+    let mut segments: Vec<(Vec<Vec3>, bool)> = Vec::new();
+    let mut current_segment: Vec<Vec3> = Vec::new();
+    let mut current_forward: Option<bool> = None;
+
+    for i in 0..path.len() - 1 {
+        let p0 = path[i];
+        let p1 = path[i + 1];
+        let dx = p1.x - p0.x;
+        let dy = p1.y - p0.y;
+        let heading_x = p0.z.cos();
+        let heading_y = p0.z.sin();
+        let forward = heading_x * dx + heading_y * dy >= 0.0;
+
+        if current_forward.map_or(true, |dir| dir != forward) {
+            if !current_segment.is_empty() {
+                segments.push((current_segment, current_forward.unwrap()));
+            }
+            current_segment = Vec::new();
+            current_forward = Some(forward);
+            current_segment.push(p0);
+        }
+
+        current_segment.push(p1);
+    }
+
+    if let Some(dir) = current_forward {
+        if !current_segment.is_empty() {
+            segments.push((current_segment, dir));
+        }
+    }
+
+    segments
+}
+
+fn escape_xml(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 #[cfg(test)]
