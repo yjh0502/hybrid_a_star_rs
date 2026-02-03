@@ -359,6 +359,14 @@ impl HybridAStar {
         self.path_length
     }
 
+    pub fn map(&self) -> &OccupancyGrid {
+        &self.map
+    }
+
+    pub fn vehicle_shape(&self) -> &VehicleShape {
+        &self.vehicle_shape
+    }
+
     fn reconstruct_path_length(&self, goal_index: usize, rs_length: f64) -> f64 {
         let mut length = 0.0;
         let mut current = self.nodes[goal_index].parent;
