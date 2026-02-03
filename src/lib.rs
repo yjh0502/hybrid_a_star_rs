@@ -1,4 +1,5 @@
 pub mod collision;
+pub mod drivability;
 pub mod hybrid_a_star;
 pub mod math;
 pub mod map;

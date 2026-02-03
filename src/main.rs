@@ -1,5 +1,6 @@
 use hybrid_a_star_rs::hybrid_a_star::{HybridAStar, PlannerConfig};
 use hybrid_a_star_rs::collision::check_collision;
+use hybrid_a_star_rs::drivability::{check_drivability, DrivabilityOptions};
 use hybrid_a_star_rs::map::OccupancyGrid;
 use hybrid_a_star_rs::math::{Vec2, Vec3};
 use hybrid_a_star_rs::svg::{render_svg, SvgOptions};
@@ -131,6 +132,15 @@ fn main() {
 
     let path = planner.path();
     let tree = planner.searched_tree();
+    let drivability = check_drivability(
+        &path,
+        planner.steering_angle_deg(),
+        planner.wheel_base(),
+        planner.step_size(),
+        planner.map(),
+        planner.vehicle_shape(),
+        &DrivabilityOptions::default(),
+    );
     let mut svg_options = SvgOptions::default();
     svg_options.scale = scale;
     svg_options.vehicle_interval = vehicle_interval;
@@ -144,6 +154,11 @@ fn main() {
         format!("path length: {:.2}", planner.path_length()),
         format!("points: {}", path.len()),
         format!("planning time: {:.2} ms", planning_ms),
+        format!(
+            "drivable: {} (violations: {})",
+            if drivability.is_drivable { "yes" } else { "no" },
+            drivability.violations.len()
+        ),
     ];
 
     let svg = render_svg(planner.map(), &path, &tree, planner.vehicle_shape(), &svg_options);
@@ -158,6 +173,14 @@ fn main() {
         planner.path_length(),
         svg_path.display()
     );
+
+    if !drivability.is_drivable {
+        eprintln!("Drivability check failed. Violations: {}", drivability.violations.len());
+        for violation in drivability.violations.iter().take(5) {
+            eprintln!("  segment {}: {:?} (value {:.3})", violation.index, violation.kind, violation.value);
+        }
+        std::process::exit(3);
+    }
 }
 
 fn parse_vec3(value: &str) -> Vec3 {

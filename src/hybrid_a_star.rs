@@ -371,6 +371,18 @@ impl HybridAStar {
         &self.vehicle_shape
     }
 
+    pub fn steering_angle_deg(&self) -> f64 {
+        self.config.steering_angle_deg
+    }
+
+    pub fn wheel_base(&self) -> f64 {
+        self.config.wheel_base
+    }
+
+    pub fn step_size(&self) -> f64 {
+        self.move_step_size
+    }
+
     fn reconstruct_path_length(&self, goal_index: usize, rs_length: f64) -> f64 {
         let mut length = 0.0;
         let mut current = self.nodes[goal_index].parent;
